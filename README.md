@@ -1,29 +1,24 @@
 # codespace
 
-Minimal Debian-based development container for internal development tooling, optimized for rootless Podman and Docker.
+Minimal Debian-based development container for web app development (Node/TS, browser extensions, Playwright e2e), optimized for rootless Podman and Docker.
 
 ## Included
 
 - zsh + oh-my-zsh (robbyrussell theme)
-- uv (Python toolchain)
-- pnpm (Node package manager)
-- gvm (Go Version Manager)
-- PostgreSQL 17 (client + server packages)
+- Node.js 24 + npm, pnpm (via corepack), bun
+- Playwright Chromium (installed on postCreate when the project uses it)
 - gh CLI
 - act (GitHub Actions local runner)
 - Docker CLI (for act runtime)
-- Build essentials: gcc, g++, make, cmake, ninja-build, pkg-config, python3, python3-dev
+- Build essentials: gcc, g++, make, cmake (for native npm modules)
+- prek (pre-commit)
 
 ## Design & Optimization
 
 - **Base Distribution**: Debian Bookworm (`debian:bookworm-slim`).
-- **Parallel Downloads**: Leverages a multi-stage Docker build (`downloader` stage) to download external binaries (`gh`, `act`, `docker`, `buildx`, `uv`) in parallel.
-- **Fast Rebuilds**: Uses BuildKit cache mounts (`--mount=type=cache`) for `apt-get` directories, speeding up package install steps to under 15 seconds.
-- **Rootless Compatibility**:
-  - Automatically disables the APT privilege-dropping sandbox to prevent permission failures.
-  - Implements temporary shadow mocks (`su`, `install`, `chown`, `chgrp`, `dpkg-statoverride`) during package config to bypass rootless user namespace restrictions (especially for `postgresql-common`).
-  - Disables automatic cluster creation during package build time (`create_main_cluster = false`), deferring database initialization to runtime.
-  - Defaults the container run user to `root` (which maps directly to your host UID/GID in single-UID environments), while still installing all tools (Oh-My-Zsh, GVM) for both the `root` and `vscode` home directories.
+- **Node-first**: Node.js 24 via NodeSource, pnpm pinned via corepack, bun via npm global.
+- **Lifecycle hooks**: `codespace-post-create` / `codespace-post-start` live on `PATH` (`/usr/local/bin`) so any devcontainer can call them; they install JS deps (bun → pnpm → npm, by lockfile), Playwright Chromium when `playwright` is a dependency, and prek hooks.
+- **Runtime user**: `vscode` (uid 1000, passwordless sudo, zsh + oh-my-zsh).
 
 ## Configuration & Overrides
 
@@ -41,10 +36,9 @@ Run these in the container terminal to verify all toolchains:
 
 ```bash
 zsh --version
-uv --version
+node --version
 pnpm --version
+bun --version
 act --version
 gh --version
-psql --version
-postgres --version
 ```

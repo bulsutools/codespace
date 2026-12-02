@@ -13,10 +13,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     bash zsh sudo neovim \
     build-essential make cmake \
     locales unzip xz-utils tar procps \
-    python3 python3-pip python3-venv python3-dev \
-    python3-isort python3-pytest ipython3 python3-dotenv \
     nodejs npm \
-    postgresql postgresql-contrib \
     && rm -rf /var/lib/apt/lists/*
 
 RUN localedef -i en_US -c -f UTF-8 -A /usr/share/locale/locale.alias en_US.UTF-8
@@ -41,9 +38,6 @@ RUN arch="$(dpkg --print-architecture)" && \
     tar -xzf /tmp/gh.tgz -C /tmp && \
     mv /tmp/gh_${GH_VERSION}_linux_${arch}/bin/gh /usr/local/bin/gh
 
-# uv
-RUN curl -LsSf https://astral.sh/uv/install.sh | env UV_INSTALL_DIR=/usr/local/bin sh
-
 # pnpm (fast + reproducible)
 RUN npm install -g corepack
 RUN corepack enable
@@ -52,15 +46,9 @@ RUN corepack prepare pnpm@9.12.2 --activate
 # bun
 RUN npm install -g bun@1
 
-# gvm (installs under the vscode user so it lands in ~vscode/.gvm)
-RUN su - vscode -c 'curl -fsSL https://raw.githubusercontent.com/moovweb/gvm/master/binscripts/gvm-installer | bash'
-
 # oh-my-zsh
 RUN su - vscode -c 'set -e; RUNZSH=no CHSH=no sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" "" --unattended' \
     && ls -la /home/vscode/.zshrc
-
-# shell init: gvm
-RUN echo '[[ -s "$HOME/.gvm/scripts/gvm" ]] && source "$HOME/.gvm/scripts/gvm"' >> /home/vscode/.zshrc
 
 # prek (pre-commit) -> /usr/local/bin so every user gets it
 RUN arch="$(dpkg --print-architecture)"; \

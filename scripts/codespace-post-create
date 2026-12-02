@@ -6,22 +6,20 @@ echo "⚙️  postCreate: initializing workspace"
 # git safety
 git config --global --add safe.directory "$PWD"
 
-# python project
-if [ -f "pyproject.toml" ]; then
-  echo "🐍 Python project detected"
-  uv sync || true
-elif [ -f "requirements.txt" ]; then
-  echo "🐍 Python project detected"
-  uv pip install -r requirements.txt || true
-fi
-
 # js project (bun takes precedence when a bun lockfile exists)
 if [ -f "bun.lock" ] || [ -f "bun.lockb" ]; then
   echo "📦 Bun project detected"
   bun install || true
 elif [ -f "package.json" ]; then
   echo "📦 Node project detected"
-  pnpm install || true
+  if [ -f "pnpm-lock.yaml" ]; then
+    pnpm install || true
+  elif [ -f "package-lock.json" ]; then
+    npm install || true
+  else
+    corepack enable 2>/dev/null || true
+    pnpm install || npm install || true
+  fi
 fi
 
 # playwright browsers (only when the project uses it)
